@@ -222,6 +222,19 @@ class Osoba {
 class Pracownik extends Osoba {
     public int numerId;
 }
+
+public class Main {
+    public static void main(String[] args) {
+        Pracownik pracownik = new Pracownik();
+        pracownik.imie = "Jan";
+        pracownik.nazwisko = "Kowalski";
+        pracownik.numerId = 123;
+
+        Osoba osoba = pracownik;
+        System.out.println(pracownik);
+        System.out.println(osoba.toString());
+    }
+}
 ```
 
 3. Wyjaśnij upcasting, downcasting i użycie `instanceof`.
