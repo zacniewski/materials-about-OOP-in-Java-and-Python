@@ -83,6 +83,14 @@ public class Book {
 }
 ```
 
+Wynik działania (po utworzeniu obiektu i przekazaniu go do `System.out.println`):
+
+```text
+Book{title='Java', author='A. Nowak'}
+```
+
+Sama definicja klasy niczego nie wypisuje — tekst powstaje po wywołaniu `toString()` przez `println`.
+
 Wnioski praktyczne:
 - własne klasy warto wyposażać w sensowne `toString()`,
 - jeśli obiekty mają być porównywane "po zawartości", trzeba przemyśleć `equals()` i `hashCode()`,
@@ -107,6 +115,14 @@ System.out.println(fullName.toUpperCase());
 System.out.println(fullName.contains("Now"));
 ```
 
+Wynik działania:
+
+```text
+10
+ANNA NOWAK
+true
+```
+
 Ważna uwaga:
 - do porównywania napisów używamy `equals()`, nie `==`.
 
@@ -117,6 +133,28 @@ String b = new String("Java");
 System.out.println(a == b);      // false
 System.out.println(a.equals(b)); // true
 ```
+
+Wynik działania:
+
+```text
+false
+true
+```
+
+`a` i `b` wskazują różne obiekty o tej samej zawartości. Literał `"Java"` jest współdzielony w puli napisów, ale `new String(...)` tworzy osobny obiekt:
+
+```mermaid
+flowchart LR
+    pool["Pula napisów"] --> literal["literał Java"]
+    a["a"] --> objectA["obiekt String A"]
+    b["b"] --> objectB["obiekt String B"]
+    literal --> value["niemutowalna zawartość: Java"]
+    objectA --> value
+    objectB --> value
+    objectA -. "== false" .-> objectB
+```
+
+Obiekty `String` są różne, choć mają tę samą zawartość; implementacja może współdzielić niemutowalną tablicę znaków.
 
 ## 4. `StringBuilder` - wydajne budowanie tekstu
 
@@ -134,6 +172,28 @@ for (int i = 1; i <= 3; i++) {
 String result = sb.toString();
 System.out.println(result);
 ```
+
+Wynik działania:
+
+```text
+Linia 1
+Linia 2
+Linia 3
+
+```
+
+Uproszczony obraz bufora w OpenJDK 21. Dla tych znaków używana jest tablica `byte[]`; `count` oznacza liczbę znaków, a pojemność tablicy jest większa lub równa `count`.
+
+```mermaid
+flowchart TD
+    first["Po iteracji 1: Linia 1\\n | count=8 | capacity=16"]
+    second["Po iteracji 2: Linia 1\\nLinia 2\\n | count=16 | capacity=16"]
+    grow["Dopisanie Linia 3\\n przekracza capacity 16"]
+    third["Po iteracji 3: trzy linie | count=24 | capacity=34"]
+    first --> second --> grow --> third
+```
+
+Wartości `capacity` opisują implementację OpenJDK, a nie publiczny kontrakt `StringBuilder`.
 
 Kiedy używać:
 - raporty tekstowe,
@@ -157,7 +217,31 @@ int y = x + 5;       // auto-unboxing
 
 double value = Double.parseDouble("3.14");
 int number = Integer.parseInt("42");
+
+System.out.println("x = " + x + ", y = " + y);
+System.out.println("value = " + value + ", number = " + number);
 ```
+
+Wynik działania:
+
+```text
+x = 10, y = 15
+value = 3.14, number = 42
+```
+
+Autoboxing opakowuje `int` w `Integer`, a unboxing pobiera wartość prymitywną. Dla wartości z zakresu cache'u `Integer` porównanie referencji może zwrócić `true`; do porównywania wartości zawsze używamy `equals()`.
+
+```mermaid
+flowchart LR
+    primitive["int 10"] -->|"autoboxing"| boxed["Integer 10"]
+    boxed -->|"unboxing i + 5"| result["int 15"]
+    a["Integer a = 127"] --> cached["obiekt cache 127"]
+    b["Integer b = 127"] --> cached
+    c["Integer c = 128"] --> objectC["obiekt Integer 128"]
+    d["Integer d = 128"] --> objectD["inny obiekt Integer 128"]
+```
+
+Wartości `-128`–`127` są buforowane przez specyfikację konwersji boxing; zachowanie dla większego zakresu może zależeć od implementacji i konfiguracji JVM.
 
 W praktyce są potrzebne m.in.:
 - w kolekcjach (`List<Integer>`),
@@ -175,6 +259,14 @@ double area = Math.PI * Math.pow(radius, 2);
 System.out.println(Math.sqrt(25));
 System.out.println(Math.max(10, 15));
 System.out.println(area);
+```
+
+Wynik działania:
+
+```text
+5.0
+15
+28.274333882308138
 ```
 
 Najczęściej używane metody:
@@ -195,6 +287,19 @@ Arrays.sort(values);
 System.out.println(Arrays.toString(values));
 ```
 
+Stan tablicy przed i po sortowaniu:
+
+```mermaid
+flowchart LR
+    before["values: [4, 1, 7, 2]"] --> sort["Arrays.sort(values)"] --> after["values: [1, 2, 4, 7]"]
+```
+
+Wynik działania:
+
+```text
+[1, 2, 4, 7]
+```
+
 Przydatne metody:
 - `Arrays.sort(...)`,
 - `Arrays.toString(...)`,
@@ -205,6 +310,12 @@ Przydatne metody:
 String[] names = {"Jan", "Anna", "Ola"};
 String[] copy = Arrays.copyOf(names, names.length);
 System.out.println(Arrays.toString(copy));
+```
+
+Wynik działania:
+
+```text
+[Jan, Anna, Ola]
 ```
 
 ## 8. Kolekcje: `List`, `Set`, `Map`
@@ -222,6 +333,65 @@ System.out.println(students.get(0));
 System.out.println(students.size());
 ```
 
+Wynik działania:
+
+```text
+Anna
+3
+```
+
+W `ArrayList` elementy są ułożone w wewnętrznej tablicy `elementData`; poniżej pokazano trzy użyte miejsca oraz przykładową pojemność OpenJDK 21.
+
+```mermaid
+flowchart LR
+    list["ArrayList: size=3, capacity=10"] --> e0["elementData[0]: Anna"]
+    list --> e1["elementData[1]: Piotr"]
+    list --> e2["elementData[2]: Anna"]
+    list --> empty["elementData[3..9]: puste"]
+```
+
+Szczegóły `elementData` i pojemności są wewnętrzną implementacją; API udostępnia między innymi `size()`, ale nie metodę odczytu pojemności.
+
+#### Demonstracja rozrostu `ArrayList`
+
+Poniższy kompletny program dodaje jedenaście elementów. Wewnętrzna pojemność nie jest wypisywana, ponieważ nie należy do publicznego API.
+
+```java
+import java.util.ArrayList;
+import java.util.List;
+
+public class ArrayListRozrost {
+    public static void main(String[] args) {
+        List<Integer> liczby = new ArrayList<>();
+
+        for (int i = 1; i <= 11; i++) {
+            liczby.add(i);
+            if (i == 1 || i == 10 || i == 11) {
+                System.out.println("Po dodaniu " + i + " elementu: size="
+                        + liczby.size() + ", lista=" + liczby);
+            }
+        }
+    }
+}
+```
+
+Wynik działania:
+
+```text
+Po dodaniu 1 elementu: size=1, lista=[1]
+Po dodaniu 10 elementu: size=10, lista=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+Po dodaniu 11 elementu: size=11, lista=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+```
+
+Schemat dla typowego `new ArrayList<>()` w OpenJDK 21: tablica jest tworzona przy pierwszym dodaniu, a po zapełnieniu pojemność rośnie z 10 do 15.
+
+```mermaid
+flowchart LR
+    empty["Przed dodaniem: size=0, capacity=0"] --> first["Po pierwszym: size=1, capacity=10"]
+    first --> full["Po dziesiątym: size=10, capacity=10"]
+    full --> grown["Po jedenastym: size=11, capacity=15"]
+```
+
 ### `Set`
 Zbiór unikalnych elementów.
 
@@ -232,6 +402,21 @@ tags.add("oop");
 tags.add("java");
 
 System.out.println(tags.size()); // 2
+```
+
+Wynik działania:
+
+```text
+2
+```
+
+`HashSet` jest oparty na `HashMap`: element jest przechowywany jako klucz, a powtórne dodanie równego klucza nie tworzy drugiego elementu. Dla przykładowych literałów na JVM z tablicą 16 kubełków:
+
+```mermaid
+flowchart LR
+    bucket1["kubełek 1"] --> oop["oop"]
+    bucket3["kubełek 3"] --> java["java"]
+    duplicate["dodaj ponownie java"] --> existing["istniejący klucz — bez nowego elementu"]
 ```
 
 ### `Map`
@@ -245,6 +430,25 @@ points.put("Piotr", 8);
 System.out.println(points.get("Anna"));
 System.out.println(points.containsKey("Piotr"));
 ```
+
+Wynik działania:
+
+```text
+10
+true
+```
+
+Wewnętrzna tablica `HashMap` wskazuje kubełki, a w każdym z nich znajduje się węzeł `Node` z hashem, kluczem, wartością i referencją `next`. Dla przykładowych kluczy w OpenJDK 21 (tablica długości 16):
+
+```mermaid
+flowchart LR
+    table["table: 16 kubełków"] --> b12["bucket 12"]
+    b12 --> piotr["Node: hash=77121260, key=Piotr, value=8, next=null"]
+    table --> b15["bucket 15"]
+    b15 --> anna["Node: hash=2045663, key=Anna, value=10, next=null"]
+```
+
+Numeracja kubełków i układ węzłów zależą od pojemności i implementacji; `HashMap` nie gwarantuje kolejności iteracji.
 
 Porównanie:
 
@@ -266,6 +470,19 @@ Collections.reverse(numbers);
 System.out.println(numbers);
 ```
 
+Wynik działania:
+
+```text
+[3, 2, 1]
+```
+
+Kolejne stany listy:
+
+```mermaid
+flowchart LR
+    start["[3, 1, 2]"] --> sort["sort()"] --> sorted["[1, 2, 3]"] --> reverse["reverse()"] --> result["[3, 2, 1]"]
+```
+
 Warto znać:
 - `sort`,
 - `reverse`,
@@ -284,6 +501,21 @@ Optional<String> emptyEmail = Optional.empty();
 System.out.println(emptyEmail.orElse("brak"));
 ```
 
+Wynik działania:
+
+```text
+anna@example.com
+brak
+```
+
+`Optional` reprezentuje albo obecną wartość, albo jej brak:
+
+```mermaid
+flowchart LR
+    full["Optional pełny"] --> email["anna@example.com"]
+    empty["Optional.empty()"] --> fallback["orElse: brak"]
+```
+
 Przykład użycia:
 
 ```java
@@ -293,6 +525,13 @@ public Optional<Student> findByIndex(String index) {
     }
     return Optional.empty();
 }
+```
+
+Zwracana wartość dla wywołań `findByIndex("12345")` i `findByIndex("00000")` (schemat stanu, nie tekst z `Optional.toString()`):
+
+```text
+Optional obecny: obiekt Student("Anna")
+Optional pusty: Optional.empty
 ```
 
 `Optional` nie zastępuje wszystkich wyjątków i nie powinien być nadużywany jako pole każdej klasy. Dobrze sprawdza się głównie jako typ zwracany z metod wyszukujących.
@@ -316,6 +555,13 @@ System.out.println(today);
 System.out.println(examDate.isAfter(today));
 ```
 
+Przykładowy wynik działania (data bieżąca zależy od dnia uruchomienia):
+
+```text
+2026-11-30
+false
+```
+
 Przykład z `Duration`:
 
 ```java
@@ -324,6 +570,17 @@ LocalDateTime end = LocalDateTime.of(2026, 7, 5, 12, 30);
 
 Duration duration = Duration.between(start, end);
 System.out.println(duration.toMinutes()); // 150
+```
+
+Wynik działania:
+
+```text
+150
+```
+
+```mermaid
+flowchart LR
+    start["5 lipca, 10:00"] -->|"150 minut"| finish["5 lipca, 12:30"]
 ```
 
 ## 12. Dobre praktyki

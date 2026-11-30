@@ -102,6 +102,28 @@ public class Produkt {
 }
 ```
 
+Wynik działania:
+
+```text
+p1: Produkt{nazwa='Laptop', cena=3500.0}
+p1.equals(p2): true
+p1 == p2: false
+p1.equals(p3): false
+p1.hashCode(): -1595165370
+p2.hashCode(): -1595165370
+Klasa: Produkt
+```
+
+`equals()` porównuje zawartość, a `==` sprawdza, czy referencje wskazują ten sam obiekt:
+
+```mermaid
+flowchart LR
+    p1["p1"] --> object1["Produkt Laptop, 3500.0"]
+    p2["p2"] --> object2["Produkt Laptop, 3500.0"]
+    p3["p3"] --> object3["Produkt Mysz, 49.99"]
+    object1 -. "equals: true; == false" .-> object2
+```
+
 ### Przykład 2 — Klasa String — metody
 ```java
 public class StringMetody {
@@ -135,6 +157,29 @@ public class StringMetody {
         System.out.println("compareTo: " + a.compareTo(b));               // ujemna (J < j)
     }
 }
+```
+
+Wynik działania:
+
+```text
+Oryginalny: '  Programowanie Obiektowe w Javie  '
+trim(): 'Programowanie Obiektowe w Javie'
+length(): 35
+toUpperCase(): PROGRAMOWANIE OBIEKTOWE W JAVIE
+toLowerCase(): programowanie obiektowe w javie
+charAt(2): o
+indexOf('Obiektowe'): 16
+contains('Java'): false
+startsWith('  Pro'): true
+replace('Javie', 'Pythonie'): Programowanie Obiektowe w Pythonie
+substring(0, 15): Programowanie O
+  -> Jan
+  -> Kowalski
+  -> 25
+  -> Gdańsk
+equals: false
+equalsIgnoreCase: true
+compareTo: -32
 ```
 
 ### Przykład 3 — Klasy opakowujące i autoboxing
@@ -184,6 +229,34 @@ public class WrapperClasses {
 }
 ```
 
+Wynik działania:
+
+```text
+Integer: 42
+Double: 3.14
+Boolean: true
+Parsed int: 123
+Parsed double: 3.14
+Parsed boolean: true
+toString: 42, valueOf: 3.14
+Integer.MAX_VALUE: 2147483647
+Integer.MIN_VALUE: -2147483648
+Double.MAX_VALUE: 1.7976931348623157E308
+127 == 127: true
+128 == 128: false
+128.equals(128): true
+```
+
+Dla `127` autoboxing korzysta z cache'u `Integer`, natomiast w tym uruchomieniu `128` jest poza cache'em i wskazuje na dwa osobne obiekty:
+
+```mermaid
+flowchart LR
+    a["a = 127"] --> cached["cache Integer: 127"]
+    b["b = 127"] --> cached
+    c["c = 128"] --> object1["Integer 128"]
+    d["d = 128"] --> object2["Integer 128"]
+```
+
 ### Przykład 4 — Klasa Math
 ```java
 public class MathPrzyklad {
@@ -215,6 +288,31 @@ public class MathPrzyklad {
         }
     }
 }
+```
+
+Przykładowy wynik działania (pięć rzutów kostką jest losowych):
+
+```text
+PI = 3.141592653589793
+E = 2.718281828459045
+abs(-7) = 7
+max(10, 20) = 20
+min(10, 20) = 10
+pow(2, 10) = 1024.0
+sqrt(144) = 12.0
+cbrt(27) = 3.0
+round(3.7) = 4
+ceil(3.2) = 4.0
+floor(3.9) = 3.0
+log(Math.E) = 1.0
+log10(1000) = 3.0
+sin(PI/2) = 1.0
+cos(0) = 1.0
+Rzut kostką: 3
+Rzut kostką: 2
+Rzut kostką: 1
+Rzut kostką: 4
+Rzut kostką: 1
 ```
 
 ### Przykład 5 — StringBuilder
@@ -258,6 +356,30 @@ public class StringBuilderPrzyklad {
         System.out.printf("String concat (10k): %.2f ms%n", sTime / 1_000_000.0);
     }
 }
+```
+
+Przykładowy wynik działania (czasy zależą od sprzętu i obciążenia JVM):
+
+```text
+append: Hello World!
+insert: Hello, World!
+replace: Witaj, World!
+delete: Witaj World!
+reverse: !dlroW jatiW
+StringBuilder (100k): 9.63 ms
+String concat (10k): 39.15 ms
+```
+
+Kolejne stany tego samego bufora `StringBuilder` (pojemność 21 znaków dla konstruktora `new StringBuilder("Hello")`):
+
+```mermaid
+flowchart TD
+    initial["Hello | count=5 | capacity=21"] --> append1["Hello World | count=11"]
+    append1 --> append2["Hello World! | count=12"]
+    append2 --> insert["Hello, World! | count=13"]
+    insert --> replace["Witaj, World! | count=13"]
+    replace --> delete["Witaj World! | count=12"]
+    delete --> reverse["!dlroW jatiW | count=12"]
 ```
 
 ### Przykład 6 — ArrayList i LinkedList
@@ -307,6 +429,39 @@ public class ListyPrzyklad {
 }
 ```
 
+Wynik działania:
+
+```text
+ArrayList: [Banan, Jabłko, Czereśnia, Ananas]
+Element [1]: Jabłko
+Rozmiar: 4
+Zawiera 'Jabłko': true
+Posortowana: [Ananas, Banan, Czereśnia, Jabłko]
+Po usunięciu 'Banan': [Ananas, Czereśnia, Jabłko]
+
+Kolejka: [Klient 1, Klient 2, Klient 3]
+Pierwszy: Klient 1
+Obsłużony: Klient 1
+Kolejka po obsłudze: [Klient 2, Klient 3]
+
+Iteracja po ArrayList:
+  - Ananas
+  - Czereśnia
+  - Jabłko
+```
+
+`ArrayList` przechowuje referencje w tablicy, a `LinkedList` łączy dwukierunkowe węzły. Diagram pokazuje stan po wykonaniu przykładu (po usunięciu `Banan` i obsłużeniu pierwszego klienta):
+
+```mermaid
+flowchart LR
+    array["ArrayList size=3"] --> e0["elementData[0]: Ananas"]
+    array --> e1["elementData[1]: Czereśnia"]
+    array --> e2["elementData[2]: Jabłko"]
+    node2["Klient 2"] <-->|"prev / next"| node3["Klient 3"]
+    queue["LinkedList head"] --> node2
+    tail["tail"] --> node3
+```
+
 ### Przykład 7 — HashMap i HashSet
 ```java
 import java.util.HashMap;
@@ -351,6 +506,52 @@ public class MapaIZbior {
         System.out.println("Po usunięciu C++: " + jezyki);
     }
 }
+```
+
+Wynik działania zaobserwowany na OpenJDK 21 (kolejność `HashMap` i `HashSet` nie jest gwarantowana):
+
+```text
+Mapa ocen: {Jan=4, Piotr=3, Ewa=5, Anna=5}
+Ocena Anny: 5
+Czy zawiera 'Jan': true
+
+Wszystkie oceny:
+  Jan → 4
+  Piotr → 3
+  Ewa → 5
+  Anna → 5
+Ocena Marka: 0
+
+Zbiór języków: [Java, C++, Python]
+Rozmiar: 3
+Zawiera 'Java': true
+Po usunięciu C++: [Java, Python]
+```
+
+Przykładowa tablica kubełków `HashMap` (długość 16) i wpisy po wstawieniu ocen; `Node` przechowuje hash, klucz, wartość i odsyłacz `next`:
+
+```mermaid
+flowchart LR
+    table["HashMap table[0..15]"] --> b6["bucket 6"]
+    b6 --> jan["Node: hash=74230, key=Jan, value=4, next=null"]
+    table --> b12["bucket 12"]
+    b12 --> piotr["Node: hash=77121260, key=Piotr, value=3, next=null"]
+    table --> b14["bucket 14"]
+    b14 --> ewa["Node: hash=70094, key=Ewa, value=5, next=null"]
+    table --> b15["bucket 15"]
+    b15 --> anna["Node: hash=2045663, key=Anna, value=5, next=null"]
+```
+
+`HashSet` korzysta z kubełków mapy; ponowne dodanie `Java` nie tworzy drugiego klucza. `TreeMap` zamiast kubełków porządkuje klucze w drzewie (poniższy kształt jest schematyczny):
+
+```mermaid
+flowchart TD
+    set["HashSet"] --> bucket1["bucket 1: Java"]
+    set --> bucket2["bucket 2: C++"]
+    set --> bucket15["bucket 15: Python"]
+    tree["TreeMap"] --> treeJan["Jan"]
+    treeJan --> treeEwa["Ewa"]
+    treeJan --> treePiotr["Piotr"]
 ```
 
 ### Przykład 8 — LocalDate, LocalTime, LocalDateTime
@@ -406,6 +607,28 @@ public class DataICzas {
 }
 ```
 
+Przykładowy wynik działania z dnia `2026-11-30` (bieżąca data i czas zmienią się przy kolejnym uruchomieniu):
+
+```text
+Dzisiaj: 2026-11-30
+Urodziny: 2000-05-15
+Rok: 2026
+Miesiąc: NOVEMBER
+Dzień: 30
+Dzień tygodnia: MONDAY
+Wiek: 26 lat
+
+Teraz: 15:51:33.009849812
+Alarm: 07:30
+
+Data i czas: 2026-11-30T15:51:33.010076562
+Sformatowane: 30.11.2026 15:51:33
+
+Za 7 dni: 2026-12-07
+Miesiąc temu: 2026-10-30
+Dni do urodzin: 166
+```
+
 ### Przykład 9 — Arrays — metody narzędziowe
 ```java
 import java.util.Arrays;
@@ -449,6 +672,34 @@ public class ArraysPrzyklad {
 }
 ```
 
+Wynik działania:
+
+```text
+Oryginalna: [5, 2, 8, 1, 9, 3, 7]
+Posortowana: [1, 2, 3, 5, 7, 8, 9]
+Indeks 7 w posortowanej: 4
+Wypełniona 42: [42, 42, 42, 42, 42]
+a.equals(b): true
+a.equals(c): false
+Fragment [2,5): [8, 1, 9]
+Lista: [Jabłko, Banan, Czereśnia]
+```
+
+Wyszukiwanie binarne dla wartości `7` w posortowanej tablicy zawęża przedział aż do indeksu `4`:
+
+| Krok | `low` | `high` | `mid` | `kopia[mid]` | Działanie |
+|---|---:|---:|---:|---:|---|
+| 1 | 0 | 6 | 3 | 5 | `5 < 7`, ustaw `low = 4` |
+| 2 | 4 | 6 | 5 | 8 | `8 > 7`, ustaw `high = 4` |
+| 3 | 4 | 4 | 4 | 7 | znaleziono, zwróć indeks `4` |
+
+```mermaid
+flowchart LR
+    all["[1, 2, 3, 5, 7, 8, 9]"] --> step1["mid=3, wartość 5; szukaj w prawej połowie"]
+    step1 --> step2["mid=5, wartość 8; szukaj w lewej połowie"]
+    step2 --> step3["mid=4, wartość 7; znaleziono"]
+```
+
 ### Przykład 10 — Random i Scanner
 ```java
 import java.util.Random;
@@ -486,6 +737,19 @@ public class RandomIScannerPrzyklad {
         sc.close();
     }
 }
+```
+
+Przykładowy wynik działania (losowe wartości i rzuty zmieniają się przy każdym uruchomieniu; `Random(42)` daje powtarzalną sekwencję). Znak `␠` oznacza końcową spację wypisywaną przez pętlę rzutów:
+
+```text
+Losowy int: -607501076
+Losowy int [0,100): 82
+Losowy double [0,1): 0.8446469725854736
+Losowy boolean: false
+Rzuty kostką: 5 6 4 4 5 1 3 5 5 3␠
+r1: 30, r2: 30
+
+Parsowanie: imię=Jan, wiek=25, średnia=4.5
 ```
 
 
