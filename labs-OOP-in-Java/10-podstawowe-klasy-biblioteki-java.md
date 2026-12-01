@@ -755,12 +755,15 @@ Parsowanie: imię=Jan, wiek=25, średnia=4.5
 
 ## Zadania laboratoryjne
 
-1. Napisz program operujący na `String`, który: usuwa nadmiarowe spacje, zamienia tekst na małe litery i zlicza liczbę słów.
-2. Przygotuj klasę `Student` z poprawnie zaimplementowanymi metodami `toString()`, `equals()` i `hashCode()`.
+1. Napisz program operujący na `String`, który: usuwa nadmiarowe spacje, zamienia tekst na małe litery i zlicza liczbę słów. Sprawdź różne warianty.
+2. Przygotuj klasę `Student` z wybranymi polami i z poprawnie zaimplementowanymi metodami `toString()`, `equals()` i `hashCode()`.
 3. Użyj `ArrayList` do przechowywania obiektów `Student`, a następnie wyszukaj studenta po indeksie i po nazwisku.
 4. Wykorzystaj `HashMap<String, Integer>` do zliczania częstości występowania słów w zdaniu.
 5. Napisz funkcję, która konwertuje `List<Integer>` na `Set<Integer>` i wyjaśnij, co dzieje się z duplikatami.
 6. Zbuduj prosty scenariusz wejścia z `Scanner`: pobierz 5 liczb od użytkownika i wypisz ich średnią oraz maksimum.
+7. Napisz metodę `boolean czyPalindrom(String tekst)`, która za pomocą `StringBuilder.reverse()` sprawdza, czy napis jest palindromem (bez względu na wielkość liter), np. `"Kajak"` → `true`.
+8. Napisz metodę `double obliczPrzeciwprostokatna(double a, double b)`, która z użyciem klasy `Math` oblicza długość przeciwprostokątnej trójkąta prostokątnego i zwraca wynik zaokrąglony do dwóch miejsc po przecinku.
+9. Za pomocą `LocalDate` i `ChronoUnit` napisz program, który oblicza, ile dni pozostało do końca bieżącego roku, oraz wypisuje dzisiejszą datę w formacie `dd.MM.yyyy`.
 
 ### Szczegółowa lista kontrolna (checklist)
 
@@ -797,6 +800,24 @@ Poniższa lista kontrolna pomaga zweryfikować, czy każde zadanie zostało wyko
 - [ ] Wypisuje poprawną średnią i maksimum.
 - [ ] Obsłużono błędne dane wejściowe (np. tekst zamiast liczby).
 - [ ] `Scanner` jest zamykany po zakończeniu pracy.
+
+#### Zadanie 7 — Palindrom ze `StringBuilder`
+- [ ] Napis jest odwracany przez `new StringBuilder(tekst).reverse().toString()`.
+- [ ] Porównanie ignoruje wielkość liter (`equalsIgnoreCase()` lub `toLowerCase()`).
+- [ ] Napisy są porównywane przez `equals()`, a nie operatorem `==`.
+- [ ] Przetestowano palindrom, napis niebędący palindromem i pusty napis.
+
+#### Zadanie 8 — Obliczenia z klasą `Math`
+- [ ] Wykorzystano `Math.sqrt()` oraz `Math.pow()` (lub `Math.hypot()`).
+- [ ] Wynik jest zaokrąglany do dwóch miejsc (np. `Math.round(x * 100) / 100.0`).
+- [ ] Dla `a = 3`, `b = 4` metoda zwraca `5.0`.
+- [ ] Obsłużono niepoprawne dane (np. ujemna długość boku).
+
+#### Zadanie 9 — Data z `LocalDate`
+- [ ] Bieżąca data jest pobierana przez `LocalDate.now()`.
+- [ ] Koniec roku wyznaczono poprawnie (np. `LocalDate.of(rok, 12, 31)`).
+- [ ] Liczbę dni obliczono przez `ChronoUnit.DAYS.between(...)`.
+- [ ] Data jest wypisana w formacie `dd.MM.yyyy` za pomocą `DateTimeFormatter`.
 
 #### Ogólna weryfikacja końcowa
 - [ ] Cały kod kompiluje się bez błędów i ostrzeżeń.
