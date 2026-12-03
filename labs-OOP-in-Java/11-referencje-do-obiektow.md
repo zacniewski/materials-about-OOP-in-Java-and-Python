@@ -1,4 +1,4 @@
-# 15. Referencje do obiektów i niemutowalność
+# 11. Referencje do obiektów i niemutowalność
 
 ## Teoria
 
@@ -40,6 +40,68 @@ Java stosuje **przekazywanie przez wartość** (pass by value):
 
 ### Garbage Collector (GC)
 Gdy żadna zmienna referencyjna nie wskazuje na obiekt, staje się on kandydatem do usunięcia przez Garbage Collector. GC automatycznie zwalnia pamięć — programista nie musi ręcznie dealokować obiektów.
+
+### Stos i sterta — diagram
+```java
+int wiek = 20;
+Punkt a = new Punkt(1, 2);
+Punkt b = a;
+```
+
+```mermaid
+flowchart LR
+    subgraph STOS["STOS — ramka main"]
+        wiek["wiek = 20"]
+        a["a = ref"]
+        b["b = ref"]
+    end
+    subgraph STERTA["STERTA"]
+        P["Punkt<br/>x = 1, y = 2"]
+    end
+    a --> P
+    b --> P
+```
+
+Zmienne lokalne (także referencje) leżą w ramce metody na stosie, obiekty — na stercie. Pola obiektu (nawet typu `int`) są częścią obiektu, więc też leżą na stercie.
+
+### `final` a niemutowalność
+`final` przy zmiennej referencyjnej oznacza tylko, że **nie można jej przypisać innego obiektu**. Sam obiekt nadal może się zmieniać:
+```java
+final List<String> lista = new ArrayList<>();
+lista.add("A");            // OK — zmieniamy obiekt
+// lista = new ArrayList<>(); // błąd kompilacji — zmiana referencji
+```
+
+### Obiekty niemutowalne (immutable)
+Obiekt niemutowalny nie zmienia stanu po utworzeniu (np. `String`, `Integer`, `LocalDate`). Przepis na klasę niemutowalną:
+1. klasa `final` (brak podklas, które mogłyby dodać zmienność),
+2. wszystkie pola `private final`,
+3. brak setterów — metody „modyfikujące” zwracają **nowy obiekt** (np. `withX(...)`, `plus(...)`),
+4. mutowalne argumenty konstruktora są **kopiowane** (kopia defensywna na wejściu),
+5. gettery nie zwracają referencji do mutowalnych pól (kopia lub widok tylko do odczytu na wyjściu).
+
+Obiekty niemutowalne można bezpiecznie współdzielić między obiektami i wątkami oraz używać jako kluczy w `HashMap`/`HashSet`.
+
+### Kopia płytka a głęboka
+- **Kopia płytka** — nowy obiekt zewnętrzny, ale pola referencyjne wskazują na **te same** obiekty zagnieżdżone.
+- **Kopia głęboka** — kopiowane są również (mutowalne) obiekty zagnieżdżone.
+
+```mermaid
+flowchart LR
+    subgraph Płytka
+        O1["oryginał"] --> A1["Adres"]
+        K1["kopia"] --> A1
+    end
+    subgraph Głęboka
+        O2["oryginał"] --> A2["Adres"]
+        K2["kopia"] --> A3["Adres (nowy)"]
+    end
+```
+
+`clone()` tablicy, `Arrays.copyOf`, `new ArrayList<>(lista)` i `List.copyOf` tworzą kopie **płytkie**. W praktyce zamiast `clone()` zaleca się **konstruktor kopiujący**.
+
+### `equals` i `hashCode`
+Jeśli nadpisujesz `equals`, **zawsze** nadpisuj też `hashCode` — obiekty równe według `equals` muszą mieć ten sam `hashCode`. Inaczej `HashSet`/`HashMap` nie znajdą „równego” obiektu.
 
 ### Operator `instanceof`
 Sprawdza, czy obiekt jest instancją danej klasy lub implementuje dany interfejs:
@@ -252,6 +314,11 @@ public class PorownywanieObiektow {
                 if (!(obj instanceof Punkt)) return false;
                 Punkt p = (Punkt) obj;
                 return x == p.x && y == p.y;
+            }
+
+            @Override
+            public int hashCode() { // equals ZAWSZE razem z hashCode
+                return java.util.Objects.hash(x, y);
             }
         }
 
@@ -502,7 +569,7 @@ class ListaZakupow {
         this.produkty = new ArrayList<>();
     }
 
-    // Konstruktor kopiujący — głęboka kopia
+    // Konstruktor kopiujący — nowa lista (kopia płytka listy; wystarcza, bo String jest niemutowalny)
     ListaZakupow(ListaZakupow inna) {
         this.nazwa = inna.nazwa + " (kopia)";
         this.produkty = new ArrayList<>(inna.produkty); // nowa lista z tymi samymi elementami
@@ -545,6 +612,225 @@ public class WspoldzieleniePrzyklad {
 }
 ```
 
+### Przykład 11 — Klasa niemutowalna i metody „wither”
+```java
+public final class Pieniadze {
+    private final long grosze;
+    private final String waluta;
+
+    public Pieniadze(long grosze, String waluta) {
+        if (waluta == null || waluta.isBlank()) {
+            throw new IllegalArgumentException("Waluta jest wymagana");
+        }
+        this.grosze = grosze;
+        this.waluta = waluta;
+    }
+
+    public long getGrosze() { return grosze; }
+    public String getWaluta() { return waluta; }
+
+    // Zamiast settera — zwracamy NOWY obiekt
+    public Pieniadze dodaj(Pieniadze inne) {
+        if (!waluta.equals(inne.waluta)) {
+            throw new IllegalArgumentException("Różne waluty");
+        }
+        return new Pieniadze(grosze + inne.grosze, waluta);
+    }
+
+    @Override
+    public String toString() {
+        return String.format("%d.%02d %s", grosze / 100, grosze % 100, waluta);
+    }
+
+    public static void main(String[] args) {
+        Pieniadze a = new Pieniadze(1050, "PLN");
+        Pieniadze b = new Pieniadze(250, "PLN");
+        Pieniadze suma = a.dodaj(b);
+
+        System.out.println(a);     // 10.50 PLN — oryginał bez zmian
+        System.out.println(suma);  // 13.00 PLN — nowy obiekt
+        System.out.println(a == suma); // false
+    }
+}
+```
+
+### Przykład 12 — Kopia płytka vs głęboka
+```java
+class Adres {
+    private String miasto;
+
+    Adres(String miasto) { this.miasto = miasto; }
+    Adres(Adres inny) { this.miasto = inny.miasto; } // konstruktor kopiujący
+
+    void setMiasto(String miasto) { this.miasto = miasto; }
+
+    @Override
+    public String toString() { return miasto; }
+}
+
+class Osoba {
+    private final String imie;
+    private final Adres adres;
+
+    Osoba(String imie, Adres adres) {
+        this.imie = imie;
+        this.adres = adres;
+    }
+
+    Adres getAdres() { return adres; }
+
+    Osoba kopiaPlytka() {
+        return new Osoba(imie, adres);              // ten sam obiekt Adres
+    }
+
+    Osoba kopiaGleboka() {
+        return new Osoba(imie, new Adres(adres));   // nowy obiekt Adres
+    }
+
+    @Override
+    public String toString() { return imie + " z " + adres; }
+}
+
+public class KopiePrzyklad {
+    public static void main(String[] args) {
+        Osoba oryginal = new Osoba("Ola", new Adres("Gdańsk"));
+        Osoba plytka = oryginal.kopiaPlytka();
+        Osoba gleboka = oryginal.kopiaGleboka();
+
+        plytka.getAdres().setMiasto("Sopot");
+
+        System.out.println(oryginal); // Ola z Sopot   — zmieniony przez kopię płytką!
+        System.out.println(plytka);   // Ola z Sopot
+        System.out.println(gleboka);  // Ola z Gdańsk  — niezależny
+        System.out.println(oryginal.getAdres() == plytka.getAdres());  // true
+        System.out.println(oryginal.getAdres() == gleboka.getAdres()); // false
+    }
+}
+```
+
+### Przykład 13 — Kopia defensywna na wejściu i na wyjściu
+```java
+import java.util.ArrayList;
+import java.util.List;
+
+final class Kurs {
+    private final String nazwa;
+    private final List<String> uczestnicy;
+
+    Kurs(String nazwa, List<String> uczestnicy) {
+        this.nazwa = nazwa;
+        this.uczestnicy = List.copyOf(uczestnicy);   // kopia na wejściu (niemodyfikowalna)
+    }
+
+    List<String> getUczestnicy() {
+        return uczestnicy;                           // bezpieczne — listy nie da się zmienić
+    }
+
+    @Override
+    public String toString() { return nazwa + " " + uczestnicy; }
+}
+
+public class KopiaDefensywna {
+    public static void main(String[] args) {
+        List<String> lista = new ArrayList<>(List.of("Ala", "Bartek"));
+        Kurs kurs = new Kurs("Java", lista);
+
+        lista.add("Celina");                 // zmiana listy źródłowej
+        System.out.println(kurs);            // Java [Ala, Bartek] — bez zmian
+
+        try {
+            kurs.getUczestnicy().add("Darek");
+        } catch (UnsupportedOperationException e) {
+            System.out.println("Nie można modyfikować listy uczestników");
+        }
+    }
+}
+```
+
+### Przykład 14 — Kopiowanie tablic jest płytkie
+```java
+import java.util.Arrays;
+
+public class KopiowanieTablic {
+    public static void main(String[] args) {
+        int[][] macierz = { {1, 2}, {3, 4} };
+
+        int[][] plytka = macierz.clone();       // kopiuje tylko referencje do wierszy
+        plytka[0][0] = -1;
+        System.out.println(Arrays.deepToString(macierz)); // [[-1, 2], [3, 4]]
+
+        int[][] gleboka = new int[macierz.length][];
+        for (int i = 0; i < macierz.length; i++) {
+            gleboka[i] = macierz[i].clone();    // kopiujemy każdy wiersz
+        }
+        gleboka[1][1] = 100;
+        System.out.println(Arrays.deepToString(macierz)); // [[-1, 2], [3, 4]] — bez zmian
+        System.out.println(Arrays.deepToString(gleboka)); // [[-1, 2], [3, 100]]
+    }
+}
+```
+
+### Przykład 15 — Pułapka: mutowalny klucz w `HashSet`
+```java
+import java.util.HashSet;
+import java.util.Objects;
+import java.util.Set;
+
+class MutowalnyPunkt {
+    int x, y;
+
+    MutowalnyPunkt(int x, int y) { this.x = x; this.y = y; }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof MutowalnyPunkt)) return false;
+        MutowalnyPunkt p = (MutowalnyPunkt) o;
+        return x == p.x && y == p.y;
+    }
+
+    @Override
+    public int hashCode() { return Objects.hash(x, y); }
+}
+
+public class MutowalnyKlucz {
+    public static void main(String[] args) {
+        Set<MutowalnyPunkt> zbior = new HashSet<>();
+        MutowalnyPunkt p = new MutowalnyPunkt(1, 1);
+        zbior.add(p);
+
+        p.x = 5; // zmieniamy obiekt, który JUŻ jest w zbiorze → zmienia się hashCode
+
+        System.out.println(zbior.contains(p));   // false — obiekt „zgubiony”!
+        System.out.println(zbior.size());        // 1 — ale nadal w środku
+        // Wniosek: klucze HashMap/elementy HashSet powinny być niemutowalne.
+    }
+}
+```
+
+### Przykład 16 — Rekord jako typ niemutowalny
+```java
+import java.util.ArrayList;
+import java.util.List;
+
+record Zamowienie(String klient, List<String> pozycje) {
+    Zamowienie {
+        pozycje = List.copyOf(pozycje); // bez tego rekord byłby „płytko” niemutowalny
+    }
+}
+
+public class RekordPrzyklad {
+    public static void main(String[] args) {
+        List<String> pozycje = new ArrayList<>(List.of("Kawa"));
+        Zamowienie z = new Zamowienie("Jan", pozycje);
+        pozycje.add("Ciastko");
+
+        System.out.println(z);                                        // Zamowienie[klient=Jan, pozycje=[Kawa]]
+        System.out.println(z.equals(new Zamowienie("Jan", List.of("Kawa")))); // true — equals generowany
+    }
+}
+```
+
 
 ## Zadania laboratoryjne
 
@@ -554,6 +840,30 @@ public class WspoldzieleniePrzyklad {
 4. Dodaj do jednej klasy metodę/fabrykę zwracającą kopię defensywną kolekcji i wyjaśnij, po co to robimy.
 5. Użyj metody `clone()` albo konstruktora kopiującego w klasie z obiektem zagnieżdżonym i sprawdź, czy zmiany w kopii wpływają na oryginał.
 6. Narysuj prosty schemat (tekstowy lub Mermaid) ilustrujący relacje referencji między obiektami przed i po kopiowaniu.
+7. Zaprojektuj niemutowalną klasę `Money` (lub `Temperature`) zgodnie z przepisem z teorii: klasa `final`, pola `private final`, metody zwracające nowe obiekty zamiast setterów, poprawne `equals`/`hashCode`/`toString`.
+8. Napisz metodę `swap(Point a, Point b)` przestawiającą referencje i pokaż, że nie zamienia punktów w `main`. Następnie napisz wersję, która zamienia **współrzędne** obiektów. Wyjaśnij różnicę w komentarzu (przekazywanie przez wartość).
+9. Znajdź i napraw wycieki referencji w klasie poniżej (wskazówka: są dwa — w konstruktorze i w getterze). Napisz `main`, który przed poprawką pokazuje, że stan obiektu da się zmienić z zewnątrz, a po poprawce — że się nie da.
+10. Porównaj działanie `==` i `equals` dla: literałów `String`, `new String(...)`, `Integer` w zakresie `-128..127` i poza nim oraz własnej klasy z nadpisanym `equals`/`hashCode` i bez. Wyniki zestaw w tabeli w `README.md`.
+
+```java
+import java.util.Date;
+import java.util.List;
+
+public final class Wydarzenie {
+    private final String nazwa;
+    private final Date data;
+    private final List<String> goscie;
+
+    public Wydarzenie(String nazwa, Date data, List<String> goscie) {
+        this.nazwa = nazwa;
+        this.data = data;
+        this.goscie = goscie;
+    }
+
+    public Date getData() { return data; }
+    public List<String> getGoscie() { return goscie; }
+}
+```
 
 ### Szczegółowa lista kontrolna (checklist)
 
@@ -587,6 +897,26 @@ Poniższa lista kontrolna pomaga zweryfikować, czy każde zadanie zostało wyko
 #### Zadanie 6 — Schemat referencji
 - [ ] Schemat (tekstowy lub Mermaid) pokazuje stan przed i po kopiowaniu.
 - [ ] Widać, które obiekty są współdzielone, a które skopiowane.
+
+#### Zadanie 7 — Klasa niemutowalna
+- [ ] Klasa jest `final`, wszystkie pola `private final`, brak setterów.
+- [ ] Operacje „modyfikujące” zwracają nowy obiekt; oryginał pozostaje bez zmian.
+- [ ] Nadpisano `equals`, `hashCode` i `toString`.
+- [ ] Konstruktor waliduje argumenty (np. brak `null`).
+
+#### Zadanie 8 — `swap` i przekazywanie przez wartość
+- [ ] Wersja zamieniająca referencje nie zmienia zmiennych w `main` (pokazane wydrukiem).
+- [ ] Wersja zamieniająca współrzędne zmienia obiekty.
+- [ ] Komentarz wyjaśnia, że do metody trafia kopia referencji.
+
+#### Zadanie 9 — Naprawa wycieków referencji
+- [ ] Przed poprawką pokazano modyfikację stanu przez `Date#setTime` lub `List#add` z zewnątrz.
+- [ ] Konstruktor tworzy kopie (`new Date(data.getTime())`, `List.copyOf(goscie)`) lub użyto `LocalDate`.
+- [ ] Getter nie zwraca referencji do mutowalnego pola.
+
+#### Zadanie 10 — `==` vs `equals`
+- [ ] Przetestowano wszystkie wymienione przypadki.
+- [ ] Tabela wyników z krótkim wyjaśnieniem (pula `String`, cache `Integer`, domyślne `Object.equals`).
 
 #### Ogólna weryfikacja końcowa
 - [ ] Cały kod kompiluje się bez błędów i ostrzeżeń.

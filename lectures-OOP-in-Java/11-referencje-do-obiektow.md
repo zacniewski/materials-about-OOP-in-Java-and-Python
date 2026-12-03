@@ -1,8 +1,9 @@
-# Wykład 15: Referencje do obiektów
+# Wykład 11: Referencje do obiektów
 
 Źródło: https://kursjava.com/klasy/referencje-do-obiektow/
 
- 
+## Spis treści
+
 - [Referencje do obiektów](#referencje-do-obiektów)
 - [Przesyłanie i modyfikowanie obiektów w metodach](#przesyłanie-i-modyfikowanie-obiektów-w-metodach)
 - [Współdzielenie obiektów](#współdzielenie-obiektów)
@@ -18,6 +19,21 @@
 - [Czas życia obiektów utworzonych w metodach](#czas-życia-obiektów-utworzonych-w-metodach)
 - [Podsumowanie różnic typów prymitywnych i referencyjnych](#podsumowanie-różnic-typów-prymitywnych-i-referencyjnych)
 - [Podsumowanie](#podsumowanie)
+- [Uzupełnienia](#uzupełnienia)
+  - [Kopia płytka a kopia głęboka — diagram](#kopia-płytka-a-kopia-głęboka--diagram)
+  - [Kopia defensywna i `List.copyOf`](#kopia-defensywna-i-listcopyof)
+  - [Rekordy a niemutowalność](#rekordy-a-niemutowalność)
+  - [Model pamięci: ramki stosu i sterta (diagram)](#model-pamięci-ramki-stosu-i-sterta-diagram)
+  - [Java zawsze przekazuje argumenty przez wartość](#java-zawsze-przekazuje-argumenty-przez-wartość)
+  - [Wartość `null` i `NullPointerException`](#wartość-null-i-nullpointerexception)
+  - [Porównywanie obiektów: `==`, `equals` i `hashCode`](#porównywanie-obiektów--equals-i-hashcode)
+  - [Wyciek referencji przez gettery (escaping reference)](#wyciek-referencji-przez-gettery-escaping-reference)
+  - [Kopiowanie tablic, `clone()` i konstruktor kopiujący](#kopiowanie-tablic-clone-i-konstruktor-kopiujący)
+  - [Garbage Collector i osiągalność obiektów](#garbage-collector-i-osiągalność-obiektów)
+  - [Typowe błędy związane z referencjami](#typowe-błędy-związane-z-referencjami)
+- [Ściąga – najważniejsze pojęcia](#ściąga--najważniejsze-pojęcia)
+- [Pytania kontrolne](#pytania-kontrolne)
+- [Laboratorium](#laboratorium)
 
 Wiemy, że zmienne typów referencyjnych wskazują na obiekty w pamięci – są one referencjami do tych obiektów. Gdy definiujemy zmienną typu Osoba, zmienna ta będzie mogła wskazywać na obiekty typu Osoba utworzone wcześniej za pomocą operatora new.
 
@@ -404,7 +420,7 @@ Odcinek zawarty pomiedzy Punkt(x: -100, y: -100) i Punkt(x: 15, y: 25)
 Odcinek zawarty pomiedzy Punkt(x: 200, y: 200) i Punkt(x: 10, y: 30)
 ```
 
-Za pomocą zmiennych zdefiniowanych w metodzie main mamy dostęp do obiektów, na które wskazują prywatne pola klasy Odcinek – zazwyczaj nie jest dobra praktyka, ponieważ możliwe są do wykonania zmiany naszych obiektów bez naszej wiedzy, co może prowadzić do potencjalnych błędów. Wszystko zależy od kontekstu, w jakim tworzymy nasze klasy, to znaczy: kto i do czego będzie ich używał.
+Za pomocą zmiennych zdefiniowanych w metodzie main mamy dostęp do obiektów, na które wskazują prywatne pola klasy Odcinek – zazwyczaj nie jest to dobra praktyka, ponieważ możliwe są do wykonania zmiany naszych obiektów bez naszej wiedzy, co może prowadzić do potencjalnych błędów. Wszystko zależy od kontekstu, w jakim tworzymy nasze klasy, to znaczy: kto i do czego będzie ich używał.
 
 Często można w prosty sposób uchronić się przed potencjalnymi problemami, pisząc kod w taki sposób, by nie współdzielić obiektów, które powinny być prywatne i wszelkie ich modyfikacje powinny odbywać się jedynie wewnątrz metod klasy, która z tych obiektów korzysta.
 ## Tworzenie kopii obiektów
@@ -462,7 +478,7 @@ Z drugiej strony, obiekty często oczekują, że zostaną im przesłane obiekty,
 
 Jeżeli jesteśmy w stanie zapewnić, że stan współdzielonych obiektów nie zostanie zmieniony w niepożądany sposób przez któryś z używających go obiektów, albo możemy wręcz zapewnić, że obiekty takie są niemodyfikowalne (o takich obiektach zaraz sobie opowiemy), to współdzielenie obiektów powoduje zmniejszenie zasobów, jakie są potrzebne dla programu – zamiast tworzyć wiele obiektów danego typu, możemy utworzyć jeden i pozwalać na korzystanie z niego przez zależne od niego obiekty.
 
-Przykładem współdzielenia obiektów są np. obiekty odpowiedzialne za łączenie się z bazą danych i zarządzanie takimi połączeniami – są to kosztowne operacje z punkty widzenia wykonywania programu, które możemy zoptymalizować, jeżeli zarządzanie połączeniami oddelegujemy do jednego obiektu, z którego inne klasy będą mogły korzystać do zapisywania i odczytywania danych z bazy danych.
+Przykładem współdzielenia obiektów są np. obiekty odpowiedzialne za łączenie się z bazą danych i zarządzanie takimi połączeniami – są to kosztowne operacje z punktu widzenia wykonywania programu, które możemy zoptymalizować, jeżeli zarządzanie połączeniami oddelegujemy do jednego obiektu, z którego inne klasy będą mogły korzystać do zapisywania i odczytywania danych z bazy danych.
 
 ## Stałe referencje
 
@@ -808,7 +824,7 @@ spowoduje wypisanie na ekran komunikatu "Witajcie!", a nie "WITAJCIE!" – orygi
 
 Powodem jest to, że wartości typu String są z założenia twórców języka Java wartościami niemutowalnymi – jedyny sposób na zmianę wartości typu String to przypisanie do niej zupełnie nowej wartości.
 
-Jest kilka powodów, dla których wartości typu String zostały zaprojektowane jako niemutowalne, wśród których jest możliwość ich cache'owanie przez Maszynę Wirtualną Java, co przekłada się na wydajność aplikacji. Ponadto, zapewnienie, że wartości typu String are niemutowalne sprawia, że są dobrymi kandydatami jako klucze map. Mapy to struktury danych o których opowiemy sobie w dalszej części kursu.
+Jest kilka powodów, dla których wartości typu String zostały zaprojektowane jako niemutowalne, wśród których jest możliwość ich cache'owanie przez Maszynę Wirtualną Java, co przekłada się na wydajność aplikacji. Ponadto, zapewnienie, że wartości typu String są niemutowalne sprawia, że są dobrymi kandydatami jako klucze map. Mapy to struktury danych o których opowiemy sobie w dalszej części kursu.
 
 ## Pamięć programu – stos i sterta
 
@@ -817,21 +833,23 @@ Bardzo ważnym aspektem w programowaniu jest użycie pamięci komputera. Każdy 
 W wielu językach programiści muszą sami zatroszczyć się o alokację pamięci dla tworzonych obiektów, a także o jej zwolnienie, gdy obiekty nie są już potrzebne – przykładem takiego języka jest język C++.
 
 Język Java, jak wiele innych nowoczesnych języków programowania, wykonuje, dla naszej wygody, obie powyższe operacje bez potrzeby naszej pomocy. Maszyna Wirtualna Java zarówno alokuje (czyli przydziela) pamięć dla obiektów, które tworzymy używając słowa kluczowego new, jak i zwalnia pamięć zajętą przez utworzone wcześniej obiekty, które przestały być potrzebne. Zwalnianiem pamięci zajmuje się specjalny mechanizm nazywany Garbage Collector.
-Garbage Collector śledzi referencje do utworzonych przez nas obiektów. Jeżeli do obiektu nie ma już żadnych referencji (bo np. zmienna, która na obiekt wskazywała, została utworzona w metodzie, która zakończyła działanie), to Garbage Collector zwalnia miejsce, które było zarezerwowane dla tego obiektu, dzięki czemu może ono zostać wykorzystane przez kolejne obiekty, które będziemy potrzebowali utworzyć w naszym programie.
+Garbage Collector śledzi referencje do utworzonych przez nas obiektów. Jeżeli obiekt nie jest już osiągalny z programu – nie prowadzi do niego żaden łańcuch referencji (bo np. zmienna, która na obiekt wskazywała, została utworzona w metodzie, która zakończyła działanie), to Garbage Collector może zwolnić miejsce, które było zarezerwowane dla tego obiektu, dzięki czemu może ono zostać wykorzystane przez kolejne obiekty, które będziemy potrzebowali utworzyć w naszym programie.
 
 Algorytm działania Garbage Collectora jest dość skomplikowany. Warto, prędzej czy później, się z nim zaznajomić. Więcej informacji o działaniu Garbage Collectora można znaleźć w Internecie.
 
 Automatyzacja alokacji i zwalniania pamięci nie zmienia jednak faktu, że trzeba mieć na uwadze pamięć systemu operacyjnego, która jest przydzielona do naszego programu. Gdy piszemy proste programy, to raczej nie napotkamy na problem z pamięcią, ale tworząc produkcyjne aplikacje, z których potencjalnie będą korzystały tysiące użytkowników, powinniśmy zastanowić się i przetestować nasz program pod dużym obciążeniem.
 
-Do tej pory poznaliśmy kilka różnic pomiędzy typami referencyjnymi (złożonymi), a typami prymitywnymi. Kolejną z nich jest to, że zmienne typów prymitywnych trzymane są na tzw. stosie (stack), natomiast obiekty, do których odnoszą się zmienne typów referencyjnych, tworzone są na stercie (heap).
+Do tej pory poznaliśmy kilka różnic pomiędzy typami referencyjnymi (złożonymi), a typami prymitywnymi. Kolejną z nich jest to, że zmienne lokalne (zarówno wartości typów prymitywnych, jak i same referencje) trzymane są na tzw. stosie (stack), natomiast obiekty, do których odnoszą się zmienne typów referencyjnych, tworzone są na stercie (heap).
+
+> **Uwaga – precyzyjniej:** na stosie znajdują się *zmienne lokalne i argumenty metod*. Pole typu `int` należące do obiektu (np. pole `x` w obiekcie `Punkt`) jest częścią tego obiektu, więc leży na stercie razem z nim. Zmienna `Punkt p` w metodzie `main` leży na stosie, ale przechowuje tylko referencję – sam obiekt jest na stercie. Diagram znajdziesz w sekcji [Model pamięci](#model-pamięci-ramki-stosu-i-sterta-diagram).
 
 Stos i sterta to obszary pamięci, które są zarezerwowane na czas działania naszego programu, którymi zarządza dla nas Maszyna Wirtualna Java. Zasadniczą różnicą pomiędzy stosem i stertą jest to, że stos ma dużo mniej pamięci do wykorzystania, niż sterta.
 
 Gdy uruchamiamy Maszynę Wirtualną Java (program java), która ma wykonać kod naszego programu, to możemy podać jako argument maksymalny rozmiar sterty, jaki ma przysługiwać naszemu programowi, tzn. ile pamięci maksymalnie nasz program może zużyć. Ten argument to -Xmx, po którym od razu powinien nastąpić maksymalny rozmiar pamięci. Zapisujemy go jako liczbę, po której od razu następuje M bądź G – od Megabyte i Gigabyte (jeden Gigabyte to 1024 Megabyte'y).
 
-Spróbujmy napisać program, który celowo zużyje całą dostępną dla niego pamięć, którą ustawimy na 2 Megabyte'y. Spróbujemy w programie utworzyć milion obiektów, które będą zawierały pewien ciąg znaków:
+Spróbujmy napisać program, który celowo zużyje całą dostępną dla niego pamięć, którą ustawimy na 16 Megabyte'ów. Spróbujemy w programie utworzyć milion obiektów, które będą zawierały pewien ciąg znaków:
 
-Nazwa pliku: `HeapOverflow.java`
+Nazwa pliku: `PrzepelnienieSterty.java`
 
 ```java
 public class PrzepelnienieSterty {
@@ -855,22 +873,25 @@ Kompilacja i uruchomienie powyższego programu, bez ustawiania domyślnego rozmi
 > java PrzepelnienieSterty
 ```
 
-Domyślna pamięć dla sterty jest w tym przypadku wystarczająca, jednak jeżeli bardzo ją ograniczymy, na przykład, do dwóch megabyte'ów, to zobaczymy na ekranie błąd po uruchomieniu:
+Domyślna pamięć dla sterty jest w tym przypadku wystarczająca, jednak jeżeli bardzo ją ograniczymy, na przykład, do 16 megabyte'ów, to zobaczymy na ekranie błąd po uruchomieniu:
 
 ```text
-> java -Xmx2M PrzepelnienieSterty
+> java -Xmx16M PrzepelnienieSterty
 Exception in thread "main" java.lang.OutOfMemoryError: Java heap space
         at PrzepelnienieSterty.main(PrzepelnienieSterty.java:9)
 ```
 
-Argumentem -Xmx2M powiedzieliśmy Maszynie Wirtualnej Java: "Gdy będziesz wykonywać kod programu PrzepelnienieSterty, to nie zużyj więcej, niż dwa megabyte'y pamięci". Tym razem, działanie programu zakończyło się błędem OutOfMemory, co świadczy o tym, że program potrzebował do swojego wykonania więcej, niż zapewniła mu Maszyna Wirtualna Java (za naszym przykazem poprzez użycie argumentu -Xmx).
+> **Uwaga:** w nowszych wersjach Javy (np. 21) zbyt mały limit, taki jak `-Xmx2M`, kończy się błędem już podczas uruchamiania maszyny wirtualnej (`Error occurred during initialization of VM`), zanim program w ogóle zacznie działać. Dlatego w przykładzie używamy `-Xmx16M`.
+
+Argumentem -Xmx16M powiedzieliśmy Maszynie Wirtualnej Java: "Gdy będziesz wykonywać kod programu PrzepelnienieSterty, to nie zużyj więcej, niż 16 megabyte'ów pamięci na stercie". Tym razem, działanie programu zakończyło się błędem OutOfMemoryError, co świadczy o tym, że program potrzebował do swojego wykonania więcej, niż zapewniła mu Maszyna Wirtualna Java (za naszym przykazem poprzez użycie argumentu -Xmx).
 
 Co należy zapamiętać:
 
 - My, jako programiści, nie musimy sami alokować i zwalniać pamięci – robi to za nas Java.
 - Automatyzacja alokacji i zwalniania pamięci nie zwalnia nas z obowiązku pisania kodu w taki sposób, by nie zużywał nadmiernie pamięci, tzn. nie tworzył nadmiernej liczby obiektów.
-- Stos służy jako pamięć podręczna naszego programu, gdzie m. in. trzymane są zmienne typów w prymitywnych.
-- Sterta to miejsce, gdzie przechowywane są obiekty typów złożonych.
+- Stos przechowuje ramki wywołań metod – a w nich zmienne lokalne i argumenty (wartości prymitywne oraz referencje).
+- Sterta to miejsce, gdzie przechowywane są obiekty typów złożonych (razem z ich polami, także prymitywnymi).
+- Przepełnienie stosu (np. zbyt głęboka rekurencja) kończy się błędem `StackOverflowError`, a przepełnienie sterty – `OutOfMemoryError`.
 
 Ten rozdział jest o tyle istotny, że programiści, którzy zaczynają naukę programowania bezpośrednio od takich języków jak Java czy C# nie mają wiedzy o alokacji i zwalnianiu pamięci, ponieważ jest to robione za nich. W warunkach produkcyjnych, tzn. pisząc programy, który będą używane przez użytkowników, nierzadko natknąć się można na problemy z brakiem pamięci.
 
@@ -880,7 +901,7 @@ W rozdziale o metodach dowiedzieliśmy, że zmienne tworzone w metodach to zmien
 
 Poniższy przykład korzysta z klasy NiemutowalnyPunkt z poprzedniego podrozdziału – po zakończeniu metody przesunPunkt, wszystkie trzy zmienne: noweX, noweY, oraz przesunietyPunkt, przestają istnieć:
 
-Nazwa pliku: `ZwracaniaObiektuZMetody.java`
+Nazwa pliku: `ZwracanieObiektuZMetody.java`
 
 ```java
 public class ZwracanieObiektuZMetody {
@@ -903,7 +924,7 @@ Garbage Collector, o którym wspomnieliśmy w poprzednim podrozdziale, zauważa,
 
 A co by się stało, gdybyśmy zwrócili z metody przesunPunkt utworzony obiekt typu NiemutowalnyPunkt? Spróbujmy:
 
-Nazwa pliku: `ZwracaniaObiektuZMetody.java`
+Nazwa pliku: `ZwracanieObiektuZMetody.java`
 
 ```java
 public class ZwracanieObiektuZMetody {
@@ -940,7 +961,7 @@ W kilku ostatnich rozdziałach tego kursu poznaliśmy wiele różnic pomiędzy t
 | **Tworzenie** | zdefiniowanie zmiennej | operator `new` |
 | **Domyślne wartości** | zmienne lokalne – brak, pola klas – zależne od typu | zmienne lokalne – brak, pola klas – `null` |
 | **Porównywanie** | porównywane są wartości | porównywane są wartości, którymi są adresy obiektów, a nie obiekty, więc użycie operatora `==` zwróci `true` tylko wtedy, gdy dwie zmienne będą wskazywały na dokładnie ten sam obiekt w pamięci – do porównywania obiektów złożonych powinniśmy stosować metodę `equals` |
-| **Pamięć** | tworzone są na stosie | tworzone są na stercie |
+| **Pamięć** | zmienne lokalne – na stosie; pola obiektów – na stercie (wewnątrz obiektu) | referencja w zmiennej lokalnej – na stosie, obiekt – na stercie |
 | **Przesyłanie do metod** | przez wartość | przez wartość – wysyłana jest referencja do obiektu, a nie kopia obiektu – obiekt źródłowy może zostać zmieniony, jeżeli wykonujemy na nim operacje |
 
 ## Podsumowanie
@@ -957,7 +978,7 @@ System.out.println("imie o1: " + o1.getImie());
 System.out.println("imie o2: " + o2.getImie());
 ```
 
-Zmieniając pole imie za pomocą settera `setImie`, wywołanego na rzecz zmiennej `o2` w zaznaczonej linii, modyfikujemy ten sam obiekt, na który wskazuje zmienna `o1` – wynikiem działania tego programu jest:
+Zmieniając pole imie za pomocą settera `setImie`, wywołanego na rzecz zmiennej `o1`, modyfikujemy ten sam obiekt, na który wskazuje zmienna `o2` – wynikiem działania tego programu jest:
 
 ```text
 imie o1: Jan
@@ -1108,7 +1129,7 @@ Obiekty niemutowalne mogą być współdzielone przez różne obiekty – będzi
 
 12. Programy napisane w języku Java, które uruchamiamy w Maszynie Wirtualnej Java, mają dostęp do dwóch rodzajów pamięci – sterty (heap) oraz stosu (stack).
 
-13. Obiekty typu złożonego tworzone są na stercie, a prymitywnego – na stosie.
+13. Obiekty typu złożonego tworzone są na stercie. Na stosie znajdują się zmienne lokalne i argumenty metod (wartości prymitywne oraz referencje do obiektów).
 
 14. Więcej pamięci dla sterty możemy ustawić podczas uruchamiania Maszyny Wirtualnej Java, np.: `java -Xmx2G NazwaKlasy`
 
@@ -1122,7 +1143,7 @@ Obiekty niemutowalne mogą być współdzielone przez różne obiekty – będzi
 | **Tworzenie** | zdefiniowanie zmiennej | operator `new` |
 | **Domyślne wartości** | zmienne lokalne – brak, pola klas – zależne od typu | zmienne lokalne – brak, pola klas – `null` |
 | **Porównywanie** | porównywane są wartości | porównywane są wartości, którymi są adresy obiektów, a nie obiekty, więc użycie operatora `==` zwróci `true` tylko wtedy, gdy dwie zmienne będą wskazywały na dokładnie ten sam obiekt w pamięci – do porównywania obiektów złożonych powinniśmy stosować metodę `equals` |
-| **Pamięć** | tworzone są na stosie | tworzone są na stercie |
+| **Pamięć** | zmienne lokalne – na stosie; pola obiektów – na stercie (wewnątrz obiektu) | referencja w zmiennej lokalnej – na stosie, obiekt – na stercie |
 | **Przesyłanie do metod** | przez wartość | przez wartość – wysyłana jest referencja do obiektu, a nie kopia obiektu – obiekt źródłowy może zostać zmieniony, jeżeli wykonujemy na nim operacje |
 
 ---
@@ -1189,17 +1210,446 @@ public record Zespol(String nazwa, List<String> czlonkowie) {
 }
 ```
 
+### Model pamięci: ramki stosu i sterta (diagram)
+
+Każde wywołanie metody tworzy na stosie nową **ramkę** (stack frame) ze zmiennymi lokalnymi i argumentami. Po zakończeniu metody ramka jest usuwana. Obiekty tworzone operatorem `new` trafiają na stertę i żyją tak długo, jak długo są osiągalne.
+
+```java
+public static void main(String[] args) {
+    int licznik = 3;                              // wartość 3 bezpośrednio w ramce main
+    Punkt p = new Punkt(10, 20);                  // w ramce: referencja; obiekt: na stercie
+    Punkt q = p;                                  // kopia referencji – ten sam obiekt
+    String s = "Ala";
+    przesun(p, 5);
+}
+static void przesun(Punkt punkt, int dx) {        // osobna ramka: kopie argumentów
+    punkt.setX(punkt.getX() + dx);
+}
+```
+
+Stan pamięci w chwili wykonywania metody `przesun`:
+
+```mermaid
+flowchart LR
+    subgraph STOS["STOS (stack)"]
+        direction TB
+        subgraph F2["ramka: przesun"]
+            punkt["punkt = ref"]
+            dx["dx = 5"]
+        end
+        subgraph F1["ramka: main"]
+            licznik["licznik = 3"]
+            p["p = ref"]
+            q["q = ref"]
+            s["s = ref"]
+        end
+    end
+    subgraph STERTA["STERTA (heap)"]
+        P1["obiekt Punkt<br/>x = 10 → 15<br/>y = 20"]
+        S1["obiekt String 'Ala'"]
+    end
+    p --> P1
+    q --> P1
+    punkt --> P1
+    s --> S1
+```
+
+Wnioski z diagramu:
+
+- `licznik` i `dx` przechowują wartości bezpośrednio – kopiowanie ich daje niezależne kopie.
+- `p`, `q` i `punkt` to trzy różne zmienne, ale **jeden** obiekt – zmiana przez dowolną z nich jest widoczna przez pozostałe.
+- Pola `x` i `y` są typu `int`, ale leżą na stercie, bo są częścią obiektu.
+- Po powrocie z `przesun` ramka znika (razem ze zmienną `punkt`), ale obiekt zostaje, bo wskazują na niego `p` i `q`.
+
+### Java zawsze przekazuje argumenty przez wartość
+
+W Javie **nie ma** przekazywania przez referencję (jak `ref` w C# czy `&` w C++). Do metody zawsze trafia *kopia wartości zmiennej* – w przypadku typów referencyjnych tą wartością jest referencja. Najlepiej widać to na klasycznym przykładzie zamiany (`swap`), który **nie działa**:
+
+```java
+public class ZamianaReferencji {
+    static void zamien(Punkt a, Punkt b) {
+        Punkt tmp = a;
+        a = b;          // zmieniamy tylko lokalne kopie referencji
+        b = tmp;
+    }
+
+    static void zamienWspolrzedne(Punkt a, Punkt b) {
+        int tmpX = a.getX(), tmpY = a.getY();
+        a.setX(b.getX()); a.setY(b.getY());   // modyfikujemy OBIEKTY
+        b.setX(tmpX);     b.setY(tmpY);
+    }
+
+    public static void main(String[] args) {
+        Punkt p1 = new Punkt(1, 1);
+        Punkt p2 = new Punkt(9, 9);
+
+        zamien(p1, p2);
+        System.out.println(p1 + " " + p2);   // Punkt(x: 1, y: 1) Punkt(x: 9, y: 9)
+
+        zamienWspolrzedne(p1, p2);
+        System.out.println(p1 + " " + p2);   // Punkt(x: 9, y: 9) Punkt(x: 1, y: 1)
+    }
+}
+```
+
+```mermaid
+flowchart LR
+    subgraph main
+        p1["p1"]
+        p2["p2"]
+    end
+    subgraph zamien["zamien (po a = b, b = tmp)"]
+        a["a"]
+        b["b"]
+    end
+    O1["Punkt(1, 1)"]
+    O2["Punkt(9, 9)"]
+    p1 --> O1
+    p2 --> O2
+    a --> O2
+    b --> O1
+```
+
+Metoda `zamien` przestawiła jedynie swoje lokalne kopie `a` i `b` – zmienne `p1` i `p2` w `main` nadal wskazują na te same obiekty co wcześniej. Metoda może natomiast **zmienić stan obiektu**, do którego dostała referencję (`zamienWspolrzedne`).
+
+| Co robi metoda z argumentem referencyjnym | Czy wywołujący zobaczy zmianę? |
+|---|---|
+| wywołuje setter / modyfikuje pole obiektu | **tak** – ten sam obiekt |
+| modyfikuje element przekazanej tablicy/listy | **tak** – ta sama tablica/lista |
+| przypisuje do argumentu nowy obiekt (`arg = new ...`) | **nie** – zmienia się tylko lokalna kopia referencji |
+| przypisuje `null` do argumentu | **nie** |
+
+### Wartość `null` i `NullPointerException`
+
+Zmienna referencyjna może mieć wartość `null` – oznacza to, że **nie wskazuje na żaden obiekt**. Pola typów referencyjnych są domyślnie inicjalizowane wartością `null`, elementy nowej tablicy obiektów także:
+
+```java
+Punkt[] punkty = new Punkt[3];         // [null, null, null] – żadnego obiektu Punkt!
+System.out.println(punkty[0]);         // null
+punkty[0].getX();                      // NullPointerException
+```
+
+Próba wywołania metody lub odczytania pola przez referencję `null` kończy się wyjątkiem `NullPointerException` (NPE). Od Javy 14 komunikat wskazuje dokładnie, co było `null` (tzw. *helpful NullPointerExceptions*):
+
+```text
+Exception in thread "main" java.lang.NullPointerException:
+    Cannot invoke "Punkt.getX()" because "punkty[0]" is null
+```
+
+Sposoby ochrony przed NPE:
+
+```java
+import java.util.Objects;
+import java.util.Optional;
+
+public class Klient {
+    private final String nazwa;
+    private final String email;   // może nie być podany
+
+    public Klient(String nazwa, String email) {
+        // 1. Szybkie zgłoszenie błędu już w konstruktorze ("fail fast")
+        this.nazwa = Objects.requireNonNull(nazwa, "nazwa nie może być null");
+        this.email = email;
+    }
+
+    // 2. Jawne sprawdzenie
+    public int dlugoscNazwy() {
+        return nazwa.length();    // bezpieczne – konstruktor to zagwarantował
+    }
+
+    // 3. Optional – sygnał w typie, że wartości może nie być
+    public Optional<String> getEmail() {
+        return Optional.ofNullable(email);
+    }
+
+    public static void main(String[] args) {
+        Klient k = new Klient("Jan", null);
+        System.out.println(k.getEmail().orElse("brak adresu"));      // brak adresu
+        System.out.println("Jan".equals(null));                       // false – stała po lewej
+        System.out.println(Objects.equals(null, null));               // true – bezpieczne porównanie
+        new Klient(null, "a@b.pl");   // NullPointerException: nazwa nie może być null
+    }
+}
+```
+
+Dobre praktyki:
+
+- nie zwracaj `null` z metod zwracających kolekcje – zwracaj pustą kolekcję (`List.of()`),
+- sprawdzaj argumenty na wejściu (`Objects.requireNonNull`),
+- porównując z literałem pisz `"tekst".equals(zmienna)` zamiast `zmienna.equals("tekst")`,
+- przypisanie `null` do zmiennej nie usuwa obiektu – jedynie usuwa jedną referencję do niego.
+
+### Porównywanie obiektów: `==`, `equals` i `hashCode`
+
+Operator `==` dla typów referencyjnych porównuje **referencje** – sprawdza, czy obie zmienne wskazują na *ten sam* obiekt (tożsamość). Metoda `equals` porównuje obiekty **logicznie** (równość wartości) – ale tylko wtedy, gdy klasa ją nadpisuje. Domyślna implementacja z klasy `Object` działa tak samo jak `==`.
+
+```mermaid
+flowchart LR
+    a["a"] --> O1["Punkt(3, 4)"]
+    b["b"] --> O1
+    c["c"] --> O2["Punkt(3, 4)"]
+```
+
+| Wyrażenie | Wynik | Dlaczego |
+|---|---|---|
+| `a == b` | `true` | ta sama referencja |
+| `a == c` | `false` | dwa różne obiekty |
+| `a.equals(c)` (bez nadpisania) | `false` | `Object.equals` porównuje referencje |
+| `a.equals(c)` (z nadpisaniem) | `true` | porównujemy pola `x` i `y` |
+
+Poprawna implementacja `equals` musi iść w parze z `hashCode` – obiekty równe według `equals` **muszą** mieć ten sam `hashCode`, inaczej kolekcje `HashSet` i `HashMap` będą działać błędnie:
+
+```java
+import java.util.HashSet;
+import java.util.Objects;
+import java.util.Set;
+
+public final class Wspolrzedne {
+    private final int x;
+    private final int y;
+
+    public Wspolrzedne(int x, int y) { this.x = x; this.y = y; }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;                       // ta sama referencja
+        if (!(o instanceof Wspolrzedne)) return false;    // także obsługuje null
+        Wspolrzedne inne = (Wspolrzedne) o;
+        return x == inne.x && y == inne.y;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(x, y);
+    }
+
+    public static void main(String[] args) {
+        Wspolrzedne w1 = new Wspolrzedne(3, 4);
+        Wspolrzedne w2 = new Wspolrzedne(3, 4);
+        System.out.println(w1 == w2);          // false
+        System.out.println(w1.equals(w2));     // true
+
+        Set<Wspolrzedne> zbior = new HashSet<>();
+        zbior.add(w1);
+        System.out.println(zbior.contains(w2)); // true – dzięki equals + hashCode
+    }
+}
+```
+
+Dwie pułapki, które często zaskakują – oba przypadki działają „przypadkiem” z `==`, co utrwala zły nawyk:
+
+```java
+String s1 = "Java";
+String s2 = "Java";
+String s3 = new String("Java");
+System.out.println(s1 == s2);        // true  – literały współdzielone w puli String (String pool)
+System.out.println(s1 == s3);        // false – new zawsze tworzy nowy obiekt
+System.out.println(s1.equals(s3));   // true
+
+Integer i1 = 127, i2 = 127;
+Integer i3 = 128, i4 = 128;
+System.out.println(i1 == i2);        // true  – cache obiektów Integer dla -128..127
+System.out.println(i3 == i4);        // false – poza zakresem cache
+System.out.println(i3.equals(i4));   // true
+```
+
+**Zasada:** obiekty (w tym `String` i klasy opakowujące) porównujemy metodą `equals`. Operatora `==` używamy dla typów prymitywnych, porównań z `null` oraz gdy świadomie sprawdzamy tożsamość obiektu.
+
+### Wyciek referencji przez gettery (escaping reference)
+
+Prywatne pole nie chroni obiektu, jeżeli getter zwraca referencję do mutowalnego obiektu wewnętrznego. Wywołujący może wtedy zmienić stan obiektu z pominięciem jego metod (i walidacji):
+
+```java
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+public class Dziennik {
+    private final List<Integer> oceny = new ArrayList<>();
+
+    public void dodajOcene(int ocena) {
+        if (ocena < 1 || ocena > 6) {
+            throw new IllegalArgumentException("Niepoprawna ocena: " + ocena);
+        }
+        oceny.add(ocena);
+    }
+
+    // ŹLE – zwraca referencję do wewnętrznej listy
+    public List<Integer> getOcenyZle() {
+        return oceny;
+    }
+
+    // DOBRZE – niemodyfikowalny widok (lub kopia: List.copyOf(oceny))
+    public List<Integer> getOceny() {
+        return Collections.unmodifiableList(oceny);
+    }
+
+    public static void main(String[] args) {
+        Dziennik d = new Dziennik();
+        d.dodajOcene(5);
+        d.getOcenyZle().add(100);            // omijamy walidację!
+        System.out.println(d.getOceny());    // [5, 100]
+        d.getOceny().add(1);                 // UnsupportedOperationException
+    }
+}
+```
+
+```mermaid
+flowchart LR
+    subgraph Zle["getOcenyZle()"]
+        Z1["Dziennik.oceny"] --> L1["ArrayList [5]"]
+        Z2["zmienna wywołującego"] --> L1
+    end
+    subgraph Dobrze["getOceny()"]
+        D1["Dziennik.oceny"] --> L2["ArrayList [5]"]
+        D2["zmienna wywołującego"] --> W["widok tylko do odczytu"]
+        W -.-> L2
+    end
+```
+
+Ta sama zasada dotyczy tablic, obiektów `Date`, `StringBuilder` i dowolnych własnych klas mutowalnych – zwracaj kopię, niemodyfikowalny widok albo używaj typów niemutowalnych (`LocalDate` zamiast `Date`).
+
+### Kopiowanie tablic, `clone()` i konstruktor kopiujący
+
+Metody kopiujące tablice (`clone()`, `Arrays.copyOf`, `System.arraycopy`) tworzą **kopię płytką** – kopiują zawartość komórek. Dla tablic prymitywów to wystarcza, ale dla tablic obiektów kopiowane są referencje, a tablica dwuwymiarowa to tablica referencji do tablic:
+
+```java
+import java.util.Arrays;
+
+public class KopiowanieTablic {
+    public static void main(String[] args) {
+        int[] liczby = {1, 2, 3};
+        int[] kopiaLiczb = liczby.clone();
+        kopiaLiczb[0] = 99;
+        System.out.println(Arrays.toString(liczby));      // [1, 2, 3] – niezależne
+
+        Punkt[] punkty = { new Punkt(0, 0), new Punkt(1, 1) };
+        Punkt[] kopiaPunktow = Arrays.copyOf(punkty, punkty.length);
+        kopiaPunktow[0].setX(50);                         // ten sam obiekt Punkt!
+        System.out.println(punkty[0]);                    // Punkt(x: 50, y: 0)
+
+        int[][] macierz = { {1, 2}, {3, 4} };
+        int[][] plytka = macierz.clone();
+        plytka[0][0] = -1;
+        System.out.println(macierz[0][0]);                // -1 – wiersze współdzielone
+
+        int[][] gleboka = new int[macierz.length][];
+        for (int i = 0; i < macierz.length; i++) {
+            gleboka[i] = macierz[i].clone();              // kopiujemy każdy wiersz
+        }
+        gleboka[1][1] = 100;
+        System.out.println(macierz[1][1]);                // 4 – niezależne
+    }
+}
+```
+
+Do kopiowania własnych obiektów można użyć metody `clone()` (interfejs `Cloneable`), jednak ma ona wiele wad: domyślnie robi kopię płytką, wymaga rzutowania, obsługi `CloneNotSupportedException` i nie współpracuje z polami `final`. Zalecaną alternatywą (m.in. w książce *Effective Java*) jest **konstruktor kopiujący** lub statyczna metoda fabrykująca:
+
+```java
+public class Osoba {
+    private String imie;
+    private Adres adres;
+
+    public Osoba(String imie, Adres adres) {
+        this.imie = imie;
+        this.adres = adres;
+    }
+
+    // konstruktor kopiujący – kopia głęboka
+    public Osoba(Osoba inna) {
+        this.imie = inna.imie;                    // String jest niemutowalny – można współdzielić
+        this.adres = new Adres(inna.adres.miasto); // Adres jest mutowalny – kopiujemy
+    }
+}
+```
+
+Reguła praktyczna: **obiekty niemutowalne można bezpiecznie współdzielić, mutowalne – trzeba kopiować.**
+
+### Garbage Collector i osiągalność obiektów
+
+Garbage Collector nie liczy po prostu referencji – sprawdza, czy obiekt jest **osiągalny** z tzw. korzeni (GC roots): zmiennych lokalnych w aktywnych ramkach stosu, pól statycznych, aktywnych wątków. Obiekt nieosiągalny może zostać usunięty – nawet gdy inne (również nieosiągalne) obiekty wciąż na niego wskazują, np. w cyklu:
+
+```java
+class Wezel {
+    Wezel nastepny;
+}
+
+Wezel a = new Wezel();
+Wezel b = new Wezel();
+a.nastepny = b;
+b.nastepny = a;    // cykl referencji
+a = null;
+b = null;          // oba węzły są nieosiągalne – GC może je usunąć mimo cyklu
+```
+
+```mermaid
+flowchart LR
+    subgraph ROOTS["Korzenie GC"]
+        S["zmienna lokalna"]
+        ST["pole static"]
+    end
+    S --> A["obiekt A"]
+    A --> B["obiekt B"]
+    ST --> C["obiekt C"]
+    D["obiekt D"] --> E["obiekt E"]
+    E --> D
+    classDef martwy fill:#f8d7da,stroke:#c00;
+    class D,E martwy;
+```
+
+Obiekty A, B i C są osiągalne. Obiekty D i E (na czerwono) wskazują na siebie nawzajem, ale nie prowadzi do nich żadna ścieżka od korzeni – są „śmieciami”.
+
+Uwagi praktyczne:
+
+- `System.gc()` to tylko **sugestia** dla JVM – nie gwarantuje uruchomienia GC.
+- Nie wiemy, *kiedy* obiekt zostanie usunięty. Metoda `finalize()` jest przestarzała (deprecated) – zasoby (pliki, połączenia) zamykamy jawnie, najlepiej konstrukcją `try-with-resources`.
+- W Javie też mogą występować **wycieki pamięci** – gdy niepotrzebne obiekty pozostają osiągalne, np. są wciąż trzymane w statycznej kolekcji:
+
+```java
+import java.util.ArrayList;
+import java.util.List;
+
+public class Rejestr {
+    private static final List<byte[]> BUFORY = new ArrayList<>();
+
+    static void przetworzZadanie() {
+        byte[] bufor = new byte[1024 * 1024];
+        BUFORY.add(bufor);   // bufor nigdy nie jest usuwany – lista rośnie bez końca
+    }
+}
+```
+
+### Typowe błędy związane z referencjami
+
+| Błąd | Objaw | Poprawka |
+|---|---|---|
+| `Punkt b = a;` w przekonaniu, że to kopia | zmiana `b` zmienia `a` | konstruktor kopiujący / `new Punkt(a.getX(), a.getY())` |
+| porównywanie `String`/`Integer` przez `==` | losowo `true`/`false` | `equals` / `Objects.equals` |
+| nadpisanie `equals` bez `hashCode` | `HashSet.contains` zwraca `false` | nadpisz obie metody |
+| getter zwraca wewnętrzną listę/tablicę | zmiana stanu z zewnątrz | kopia lub `List.copyOf` / `Collections.unmodifiableList` |
+| przypisanie argumentowi nowego obiektu w metodzie | „metoda nic nie zmieniła” | zwróć nowy obiekt z metody (`return`) |
+| `new Punkt[3]` i od razu `tab[0].getX()` | `NullPointerException` | utwórz obiekty w pętli |
+| `final List<String> lista` traktowane jako stała lista | elementy da się dodawać | `List.of(...)` / `List.copyOf(...)` |
+| zmiana pola obiektu będącego kluczem w `HashMap`/`HashSet` | element „ginie” w kolekcji | klucze powinny być niemutowalne |
+
 ---
 
-## Podsumowanie
+## Ściąga – najważniejsze pojęcia
 
 | Pojęcie | Znaczenie |
 |---|---|
 | referencja | „adres” obiektu na stercie |
+| aliasing | kilka zmiennych/pól wskazuje na ten sam obiekt |
+| przekazywanie przez wartość | do metody trafia kopia wartości zmiennej (dla obiektów – kopia referencji) |
 | `==` vs `equals` | ta sama referencja vs równość logiczna |
-| `null` | brak obiektu |
+| `equals` + `hashCode` | obiekty równe muszą mieć równy `hashCode` |
+| `null` | brak obiektu; użycie powoduje `NullPointerException` |
+| `final` przy referencji | nie można podmienić referencji, ale obiekt może być mutowalny |
+| obiekt niemutowalny | stan nie zmienia się po utworzeniu (`String`, `Integer`, `LocalDate`, rekordy z niemutowalnymi komponentami) |
 | kopia płytka / głęboka | współdzielone / skopiowane obiekty zagnieżdżone |
-| garbage collector | usuwa obiekty bez referencji |
+| kopia defensywna | kopiowanie mutowalnych argumentów i zwracanych wartości, by chronić stan obiektu |
+| stos / sterta | zmienne lokalne i ramki metod / obiekty |
+| garbage collector | usuwa obiekty nieosiągalne z korzeni GC |
 
 ## Pytania kontrolne
 
@@ -1207,7 +1657,15 @@ public record Zespol(String nazwa, List<String> czlonkowie) {
 2. Co jest przekazywane do metody: obiekt czy referencja?
 3. Czym różni się kopia płytka od głębokiej?
 4. Kiedy obiekt może zostać usunięty przez GC?
+5. Dlaczego metoda `zamien(Punkt a, Punkt b)` przestawiająca referencje nie zamienia punktów w metodzie wywołującej?
+6. Czy pole `private final List<String> lista` gwarantuje, że lista się nie zmieni? Uzasadnij.
+7. Gdzie w pamięci znajduje się pole `int x` obiektu klasy `Punkt`, a gdzie zmienna lokalna `int licznik`?
+8. Dlaczego `Integer a = 128, b = 128; a == b` daje `false`, a dla wartości `127` – `true`?
+9. Co się stanie, gdy nadpiszemy `equals`, ale nie `hashCode`, i użyjemy obiektów w `HashSet`?
+10. Jakie warunki musi spełniać klasa, aby jej obiekty były niemutowalne?
+11. Czym różni się `Collections.unmodifiableList(lista)` od `List.copyOf(lista)`?
+12. Czy w Javie może wystąpić wyciek pamięci, skoro działa Garbage Collector? Podaj przykład.
 
 ## Laboratorium
 
-Zadania praktyczne do tego wykładu: [Laboratorium 15](../labs-OOP-in-Java/15-referencje-do-obiektow.md)
+Zadania praktyczne do tego wykładu: [Laboratorium 11](../labs-OOP-in-Java/11-referencje-do-obiektow.md)
