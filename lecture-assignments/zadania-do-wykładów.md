@@ -242,13 +242,100 @@ public class Main {
 5. Jak działa kolejność wywołań konstruktorów w hierarchii dziedziczenia?
 
 #### Zadanie nr 9 (interfejsy i klasy abstrakcyjne)
-1. Kiedy wybrać interfejs, a kiedy klasę abstrakcyjną?
-2. Jakie są domyślne modyfikatory pól i metod w interfejsie?
-3. Rozwiąż konflikt metod `default` przy implementacji wielu interfejsów.
-4. Wykonaj zadania programistyczne:
-   - interfejsy `Drukowalne`, `Eksportowalne`, `Raportowalne`,
-   - abstrakcyjna klasa `Figura` + interfejs `Skalowalne`,
-   - konflikt metod domyślnych (`Loggable` i `Auditable`).
+
+**Część A – pytania teoretyczne** (odpowiedz krótko, 2–4 zdania, najlepiej z mini-przykładem kodu):
+
+1. Kiedy wybrać interfejs, a kiedy klasę abstrakcyjną? Podaj po jednym przykładzie z życia (np. „potrafi latać” vs „jest pojazdem”) i uzasadnij wybór, odwołując się do relacji *can-do* („potrafi”) i *is-a* („jest”).
+2. Jakie modyfikatory kompilator dodaje domyślnie:
+   - do pól zadeklarowanych w interfejsie (np. `int MAX = 10;`),
+   - do metod bez ciała zadeklarowanych w interfejsie (np. `void drukuj();`)?
+
+   Wyjaśnij, dlaczego interfejs nie może przechowywać stanu obiektu.
+3. Czym różnią się w interfejsie metody: abstrakcyjna, `default` i `static`? Jak wywołuje się każdą z nich?
+4. Czy klasa abstrakcyjna może mieć konstruktor, skoro nie da się utworzyć jej obiektu przez `new`? Do czego taki konstruktor służy?
+5. Co się stanie, gdy klasa implementuje dwa interfejsy, które mają metodę `default` o tej samej sygnaturze? Jak rozwiązać ten konflikt?
+
+**Część B – zadania programistyczne**
+
+Każde zadanie umieść w osobnym pakiecie (np. `zad9.raporty`, `zad9.figury`, `zad9.konflikt`) i dołącz klasę z metodą `main`, która demonstruje działanie rozwiązania. Każda metoda nadpisująca lub implementująca powinna mieć adnotację `@Override`.
+
+**Zadanie B1 – interfejsy `Drukowalne`, `Eksportowalne`, `Raportowalne`**
+
+Cel: zobaczyć, że jedna klasa może pełnić kilka „ról” naraz, i poznać metody `default` oraz `static` w interfejsie.
+
+1. Utwórz interfejs `Drukowalne` z jedną metodą abstrakcyjną:
+   - `void drukuj()` – wypisuje obiekt na konsolę w czytelnej postaci.
+2. Utwórz interfejs `Eksportowalne`, który zawiera:
+   - metodę abstrakcyjną `String eksportuj()` – zwraca dane obiektu w formacie CSV, np. `"Faktura;FV/1/2025;250.0"`,
+   - metodę statyczną `static boolean walidujSciezke(String sciezka)` – zwraca `true`, gdy ścieżka nie jest `null`, nie jest pusta i kończy się na `.csv`,
+   - metodę domyślną `default void zapiszDoPliku(String sciezka)` – najpierw sprawdza ścieżkę metodą `walidujSciezke(...)` (dla niepoprawnej rzuca `IllegalArgumentException`), a potem wypisuje na konsolę komunikat `Zapisano do <sciezka>: <wynik eksportuj()>` (prawdziwy zapis na dysk nie jest wymagany).
+3. Utwórz interfejs `Raportowalne`, który **rozszerza** oba poprzednie interfejsy (`extends Drukowalne, Eksportowalne`) i dodaje jedną metodę abstrakcyjną:
+   - `String tytulRaportu()`.
+4. Utwórz dwie klasy:
+   - `Faktura` (pola: `numer` typu `String`, `kwota` typu `double`) implementująca **tylko** `Drukowalne` i `Eksportowalne`,
+   - `RaportSprzedazy` (pola: `miesiac` typu `String`, `sumaSprzedazy` typu `double`) implementująca `Raportowalne`.
+
+   Pola mają być `private final` i ustawiane w konstruktorze.
+5. W metodzie `main`:
+   - utwórz po jednym obiekcie każdej klasy,
+   - zapisz oba obiekty w tablicy lub liście typu `Drukowalne` i wywołaj `drukuj()` dla każdego elementu w pętli (polimorfizm przez interfejs),
+   - wywołaj `zapiszDoPliku("faktura.csv")` dla faktury,
+   - wywołaj `zapiszDoPliku("raport.txt")` dla raportu i obsłuż wyjątek blokiem `try/catch`, wypisując jego komunikat,
+   - wywołaj metodę statyczną przez nazwę interfejsu: `Eksportowalne.walidujSciezke("dane.csv")`.
+
+   Przykładowy fragment oczekiwanego wyjścia:
+
+   ```text
+   Faktura FV/1/2025, kwota: 250.0 zł
+   Raport: Sprzedaż – styczeń, suma: 12000.0 zł
+   Zapisano do faktura.csv: Faktura;FV/1/2025;250.0
+   Błąd: Niepoprawna ścieżka: raport.txt
+   true
+   ```
+
+6. Odpowiedz w komentarzu w kodzie: dlaczego wywołanie `faktura.walidujSciezke("x.csv")` przez obiekt się nie skompiluje?
+
+**Zadanie B2 – klasa abstrakcyjna `Figura` + interfejs `Skalowalne`**
+
+Cel: połączyć klasę abstrakcyjną (wspólny stan i kod) z interfejsem (dodatkowa umiejętność).
+
+1. Utwórz klasę abstrakcyjną `Figura`:
+   - prywatne pole `nazwa` typu `String`, ustawiane w konstruktorze `protected Figura(String nazwa)`,
+   - metodę `public String getNazwa()`,
+   - metody abstrakcyjne `public abstract double pole()` oraz `public abstract double obwod()`,
+   - zwykłą (nieabstrakcyjną) metodę `public void wypiszOpis()`, która wypisuje nazwę, pole i obwód figury z dokładnością do dwóch miejsc po przecinku (np. `String.format("%.2f", ...)`). Metoda ta korzysta z metod abstrakcyjnych, choć nie zna ich implementacji.
+2. Utwórz interfejs `Skalowalne` z metodą:
+   - `void skaluj(double wspolczynnik)` – mnoży wymiary figury przez podany współczynnik. Dla współczynnika `<= 0` implementacja powinna rzucić `IllegalArgumentException`.
+3. Utwórz klasy dziedziczące po `Figura`:
+   - `Kolo` (pole `promien`) – rozszerza `Figura` **i** implementuje `Skalowalne`,
+   - `Prostokat` (pola `szerokosc`, `wysokosc`) – rozszerza `Figura` **i** implementuje `Skalowalne`,
+   - `Trojkat` (boki `a`, `b`, `c`; pole liczone wzorem Herona) – rozszerza `Figura`, ale **nie** implementuje `Skalowalne`.
+
+   W konstruktorach wywołuj `super("Koło")`, `super("Prostokąt")` itd.
+4. W metodzie `main`:
+   - spróbuj napisać `new Figura("x")` – zanotuj w komentarzu, jaki błąd zgłasza kompilator, i usuń tę linię,
+   - utwórz listę `List<Figura>` zawierającą po jednym obiekcie każdego typu i wywołaj `wypiszOpis()` dla każdej figury,
+   - przejdź po liście jeszcze raz i **tylko** te figury, które są `Skalowalne` (użyj `instanceof`), przeskaluj współczynnikiem `2`, a następnie ponownie wypisz ich opis,
+   - oblicz i wypisz sumę pól wszystkich figur.
+5. Odpowiedz w komentarzu: dlaczego `Skalowalne` jest interfejsem, a nie kolejną klasą abstrakcyjną? (Wskazówka: czy `Kolo` mogłoby dziedziczyć jednocześnie po `Figura` i po klasie `Skalowalne`?)
+
+**Zadanie B3 – konflikt metod domyślnych (`Loggable` i `Auditable`)**
+
+Cel: zrozumieć, kiedy kompilator zgłasza konflikt metod `default` i jak go jawnie rozwiązać.
+
+1. Utwórz interfejs `Loggable` z metodą domyślną:
+   - `default String opis()` – zwraca `"[LOG] " + getClass().getSimpleName()`.
+2. Utwórz interfejs `Auditable` z metodą domyślną o **tej samej sygnaturze**:
+   - `default String opis()` – zwraca `"[AUDIT] " + getClass().getSimpleName()`.
+3. Utwórz klasę `Zamowienie implements Loggable, Auditable` **bez** nadpisywania `opis()` i skompiluj kod. Zapisz w komentarzu treść błędu kompilatora i wyjaśnij, dlaczego się pojawia.
+4. Rozwiąż konflikt na trzy sposoby (trzy osobne klasy):
+   - `ZamowienieLog` – nadpisuje `opis()` i zwraca wynik z `Loggable`: `return Loggable.super.opis();`,
+   - `ZamowienieAudit` – nadpisuje `opis()` i zwraca wynik z `Auditable`,
+   - `ZamowieniePelne` – nadpisuje `opis()` i łączy oba wyniki, np. `"[LOG] ZamowieniePelne | [AUDIT] ZamowieniePelne"`.
+5. Sprawdź regułę „klasa wygrywa”: utwórz klasę `BazowyDokument` ze zwykłą metodą `public String opis()` zwracającą `"[DOKUMENT]"`, a następnie klasę `Umowa extends BazowyDokument implements Loggable`. Bez nadpisywania czegokolwiek w `Umowa` wywołaj `new Umowa().opis()` i wyjaśnij w komentarzu, dlaczego kompilator nie zgłasza tu konfliktu i która wersja zostanie użyta.
+6. W metodzie `main` wypisz wynik `opis()` dla obiektów `ZamowienieLog`, `ZamowienieAudit`, `ZamowieniePelne` i `Umowa`.
+
+**Co oddać:** kod źródłowy wszystkich trzech zadań (z metodami `main`), wynik działania programów (zrzut ekranu lub skopiowane wyjście konsoli) oraz odpowiedzi na pytania z części A i z komentarzy w kodzie.
 
 #### Zadanie nr 10 (podstawowe klasy biblioteki Java)
 1. Przygotuj krótkie porównanie i przykłady użycia: `String`, `StringBuilder`, `Objects`, `Math`.
