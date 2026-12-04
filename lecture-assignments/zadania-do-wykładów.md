@@ -319,23 +319,6 @@ Cel: połączyć klasę abstrakcyjną (wspólny stan i kod) z interfejsem (dodat
    - oblicz i wypisz sumę pól wszystkich figur.
 5. Odpowiedz w komentarzu: dlaczego `Skalowalne` jest interfejsem, a nie kolejną klasą abstrakcyjną? (Wskazówka: czy `Kolo` mogłoby dziedziczyć jednocześnie po `Figura` i po klasie `Skalowalne`?)
 
-**Zadanie B3 – konflikt metod domyślnych (`Loggable` i `Auditable`)**
-
-Cel: zrozumieć, kiedy kompilator zgłasza konflikt metod `default` i jak go jawnie rozwiązać.
-
-1. Utwórz interfejs `Loggable` z metodą domyślną:
-   - `default String opis()` – zwraca `"[LOG] " + getClass().getSimpleName()`.
-2. Utwórz interfejs `Auditable` z metodą domyślną o **tej samej sygnaturze**:
-   - `default String opis()` – zwraca `"[AUDIT] " + getClass().getSimpleName()`.
-3. Utwórz klasę `Zamowienie implements Loggable, Auditable` **bez** nadpisywania `opis()` i skompiluj kod. Zapisz w komentarzu treść błędu kompilatora i wyjaśnij, dlaczego się pojawia.
-4. Rozwiąż konflikt na trzy sposoby (trzy osobne klasy):
-   - `ZamowienieLog` – nadpisuje `opis()` i zwraca wynik z `Loggable`: `return Loggable.super.opis();`,
-   - `ZamowienieAudit` – nadpisuje `opis()` i zwraca wynik z `Auditable`,
-   - `ZamowieniePelne` – nadpisuje `opis()` i łączy oba wyniki, np. `"[LOG] ZamowieniePelne | [AUDIT] ZamowieniePelne"`.
-5. Sprawdź regułę „klasa wygrywa”: utwórz klasę `BazowyDokument` ze zwykłą metodą `public String opis()` zwracającą `"[DOKUMENT]"`, a następnie klasę `Umowa extends BazowyDokument implements Loggable`. Bez nadpisywania czegokolwiek w `Umowa` wywołaj `new Umowa().opis()` i wyjaśnij w komentarzu, dlaczego kompilator nie zgłasza tu konfliktu i która wersja zostanie użyta.
-6. W metodzie `main` wypisz wynik `opis()` dla obiektów `ZamowienieLog`, `ZamowienieAudit`, `ZamowieniePelne` i `Umowa`.
-
-**Co oddać:** kod źródłowy wszystkich trzech zadań (z metodami `main`), wynik działania programów (zrzut ekranu lub skopiowane wyjście konsoli) oraz odpowiedzi na pytania z części A i z komentarzy w kodzie.
 
 #### Zadanie nr 10 (podstawowe klasy biblioteki Java)
 1. Przygotuj krótkie porównanie i przykłady użycia: `String`, `StringBuilder`, `Objects`, `Math`.
